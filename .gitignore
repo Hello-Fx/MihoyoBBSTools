@@ -152,3 +152,6 @@ yaml/
 
 # Nix 编译输出
 result/
+
+# 保活文件
+KEEP_ALIVE
