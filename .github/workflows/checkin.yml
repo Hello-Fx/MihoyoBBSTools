@@ -27,3 +27,11 @@ jobs:
         run: python checkin.py
         env:
           profiles: ${{ secrets.profiles }}
+          # 签到失败邮件通知（可选，配置后任一账号签到失败时会发送邮件）
+          MAIL_HOST: ${{ secrets.MAIL_HOST }}
+          MAIL_PORT: ${{ secrets.MAIL_PORT }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASS: ${{ secrets.MAIL_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          MAIL_SSL: ${{ secrets.MAIL_SSL }}

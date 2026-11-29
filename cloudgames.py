@@ -1,6 +1,5 @@
 import random
 import time
-import logging
 
 import tools
 import config
@@ -38,18 +37,19 @@ class CloudGameBase:
                     if free_time2 > free_time:
                         log.push(f'签到成功，已获得 {free_time2 - free_time} 分钟免费时长')
                     else:
-                        log.push('签到失败，未获得免费时长，可能是已经签到过了或者超出免费时长上限')
+                        log.push_failure('签到失败，未获得免费时长，可能是已经签到过了或者超出免费时长上限',
+                                         context=self.game_name)
                 log.push(f'你当前拥有免费时长 {tools.time_conversion(free_time)}，'
                          f'畅玩卡状态为 {data["data"]["play_card"]["short_msg"]}，'
                          f'拥有{self.coin_name} {data["data"]["coin"]["coin_num"]} 枚')
             elif data['retcode'] == -100:
-                log.push("token 失效/防沉迷", level=logging.WARNING)
+                log.push_failure("token 失效/防沉迷", context=self.game_name)
                 self.clear_cookie_func()
             else:
-                log.push(f'脚本签到失败，json 文本：{req.text}', level=logging.WARNING)
+                log.push_failure(f'脚本签到失败，json 文本：{req.text}', context=self.game_name)
         except Exception as e:
             log.error(f'{self.game_name} 签到异常：{str(e)}')
-            log.push('脚本签到发生异常，请查看日志', level=logging.WARNING)
+            log.push_failure('脚本签到发生异常，请查看日志', context=self.game_name)
 
 
 class CloudGenshin(CloudGameBase):

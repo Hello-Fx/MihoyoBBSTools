@@ -5,7 +5,8 @@ import time
 import push
 import config
 import random
-from loghelper import log, collect_push_message, drain_push_message
+import mail_notify
+from loghelper import log, collect_push_message, drain_push_message, drain_failure_message
 from error import CookieError, StokenError
 
 
@@ -102,15 +103,21 @@ def main_multi(autorun: bool) -> tuple:
             exit(0)
     results = {"ok": [], "close": [], "error": [], "captcha": []}
     details = []
+    # 失败账号及原因，用于签到失败邮件通知
+    failures = []
     for i in config_list:
         log.info(f"正在执行 {i}")
         config.config_Path = os.path.join(config.path, i)
+        failure_reasons = []
+        run_code = None
+        run_message = ""
         try:
             run_code, run_message = main.main()
         except (CookieError, StokenError) as e:
             results["error"].append(i)
             error_msg = "账号 Cookie 出错！" if isinstance(e, CookieError) else "账号 Stoken 有问题！"
             details.append("\n".join(filter(None, [drain_push_message(), f"{i}：{error_msg}"])))
+            failure_reasons.append(error_msg)
             if config.config.get("push", "") != "":
                 push_handler = push.PushHandler(config.config["push"])
                 push_handler.push(1, error_msg)
@@ -128,6 +135,14 @@ def main_multi(autorun: bool) -> tuple:
             else:
                 # 其他未知状态归类为未执行
                 results["close"].append(i)
+        # 汇总本次执行中被标记的失败（游戏/云游戏/国际服/社区签到失败不一定体现在状态码上）
+        failure_reasons.extend(line for line in drain_failure_message().splitlines() if line.strip())
+        if run_code in (1, 2) and not failure_reasons:
+            failure_reasons.append(str(run_message) if run_message else "执行失败")
+        if run_code == 3 and not failure_reasons:
+            failure_reasons.append("触发验证码，签到未完成")
+        if failure_reasons:
+            failures.append((os.path.splitext(i)[0], failure_reasons))
         log.info(f"{i} 执行完毕")
         
         time.sleep(random.randint(3, 10))
@@ -141,6 +156,9 @@ def main_multi(autorun: bool) -> tuple:
         log.push(f'执行失败的配置文件：{results["error"]}')
     if results["captcha"]:
         log.push(f'触发游戏签到验证码的配置文件：{results["captcha"]}')
+    # 任一账号签到失败时发送邮件通知
+    if failures:
+        mail_notify.send_failure_notice(failures)
     push_message = drain_push_message()
     # 更清晰的状态码逻辑
     status = 0  # 默认成功

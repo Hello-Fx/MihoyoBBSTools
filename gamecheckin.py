@@ -151,7 +151,7 @@ class GameCheckin:
                 time.sleep(random.randint(2, 8))
                 req = self.check_in(account)
                 if req is None:
-                    log.push(f"{account[0]}：本次签到失败", level=logging.WARNING)
+                    log.push_failure(f"{account[0]}：本次签到失败", context=self.game_name)
                     continue
                 if req.status_code != 429:
                     data = req.json()
@@ -162,10 +162,10 @@ class GameCheckin:
                         log.info(f"{self.player_name}{account[0]}今天已经签到过了~")
                     else:
                         log.debug(f"账号签到失败！原因：验证码，json 信息：{req.text}")
-                        log.push(f"{account[0]}：触发验证码，本次签到失败", level=logging.WARNING)
+                        log.push_failure(f"{account[0]}：触发验证码，本次签到失败", context=self.game_name)
                         continue
                 else:
-                    log.push(f"{account[0]}：本次签到失败", level=logging.WARNING)
+                    log.push_failure(f"{account[0]}：本次签到失败", context=self.game_name)
                     continue
             log.push(f"{account[0]}已连续签到{sign_days}天")
             log.push(f"今天获得的奖励是{tools.get_item(self.checkin_rewards[sign_days - 1])}")

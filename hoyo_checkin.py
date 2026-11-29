@@ -9,12 +9,13 @@ from loghelper import log
 RET_CODE_ALREADY_SIGNED_IN = -5003
 
 
-def hoyo_checkin(event_base_url: str, act_id: str) -> None:
+def hoyo_checkin(event_base_url: str, act_id: str, game_name: str = "国际服") -> None:
     """
     国际服游戏签到
 
     :param event_base_url: 基础Url
     :param act_id: 活动id
+    :param game_name: 游戏名称，用于失败通知
     """
     os_lang = config.config["games"]["os"]["lang"]
     reward_url = f"{event_base_url}/home?lang={os_lang}" \
@@ -71,7 +72,7 @@ def hoyo_checkin(event_base_url: str, act_id: str) -> None:
         log.push("今天已经签到过")
         return
     elif code != 0:
-        log.push(response['message'], level=logging.ERROR)
+        log.push_failure(response['message'], level=logging.ERROR, context=game_name)
         return
 
     reward = awards[total_sign_in_day - 1]
@@ -84,31 +85,31 @@ def hoyo_checkin(event_base_url: str, act_id: str) -> None:
 def genshin():
     log.info("正在进行「原神」签到")
     log.push('原神：')
-    hoyo_checkin("https://sg-hk4e-api.hoyolab.com/event/sol", setting.os_genshin_act_id)
+    hoyo_checkin("https://sg-hk4e-api.hoyolab.com/event/sol", setting.os_genshin_act_id, "原神")
 
 
 def honkai_sr():
     log.info("正在进行「崩坏：星穹铁道」签到")
     log.push('崩坏：星穹铁道：')
-    hoyo_checkin("https://sg-public-api.hoyolab.com/event/luna/os", setting.os_honkai_sr_act_id)
+    hoyo_checkin("https://sg-public-api.hoyolab.com/event/luna/os", setting.os_honkai_sr_act_id, "崩坏：星穹铁道")
 
 
 def honkai3rd():
     log.info("正在进行「崩坏3」签到")
     log.push('崩坏3：')
-    hoyo_checkin("https://sg-public-api.hoyolab.com/event/mani", setting.os_honkai3rd_act_id)
+    hoyo_checkin("https://sg-public-api.hoyolab.com/event/mani", setting.os_honkai3rd_act_id, "崩坏3")
 
 
 def tears_of_themis():
     log.info("正在进行「未定事件簿」签到")
     log.push('未定事件簿：')
-    hoyo_checkin("https://sg-public-api.hoyolab.com/event/luna/os", setting.os_tearsofthemis_act_id)
+    hoyo_checkin("https://sg-public-api.hoyolab.com/event/luna/os", setting.os_tearsofthemis_act_id, "未定事件簿")
 
 
 def zzz():
     log.info("正在进行「绝区零」签到")
     log.push('绝区零：')
-    hoyo_checkin("https://sg-act-nap-api.hoyolab.com/event/luna/zzz/os", setting.os_zzz_act_id)
+    hoyo_checkin("https://sg-act-nap-api.hoyolab.com/event/luna/zzz/os", setting.os_zzz_act_id, "绝区零")
 
 
 def run_task() -> None:

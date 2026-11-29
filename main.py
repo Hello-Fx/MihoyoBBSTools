@@ -9,13 +9,14 @@ import push
 import login
 import tools
 import config
+import mail_notify
 import mihoyobbs
 import cloudgames
 import gamecheckin
 import hoyo_checkin
 import web_activity
 import os_cloudgames
-from loghelper import log, clear_push_message, drain_push_message
+from loghelper import log, clear_push_message, drain_push_message, clear_failure_message, drain_failure_message
 from error import CookieError, StokenError
 
 
@@ -69,7 +70,7 @@ def run_mihoyobbs() -> bool:
 
     if config.config["mihoyobbs"]["enable"]:
         if config.config["account"]["stoken"] == "StokenError":
-            log.push("米游社：账号 Stoken 异常", level=logging.ERROR)
+            log.push_failure("米游社：账号 Stoken 异常", level=logging.ERROR)
             raise_stoken = True
         else:
             try:
@@ -109,6 +110,7 @@ def main() -> Tuple[int, str]:
     # check_github_actions()
 
     clear_push_message()
+    clear_failure_message()
 
     success, msg = initialize_config()
     if not success:
@@ -139,18 +141,31 @@ def main() -> Tuple[int, str]:
 def task_run() -> None:
     """任务运行入口"""
 
+    failures = []
     try:
         status_code, push_message = main()
     except CookieError as e:
         status_code = StatusCode.FAILURE.value
         push_message = "\n".join(filter(None, [drain_push_message(), f"账号 Cookie 出错！\n{e}"]))
         log.error("账号 Cookie 有问题！")
+        failures.append("账号 Cookie 出错！")
     except StokenError as e:
         status_code = StatusCode.FAILURE.value
         push_message = "\n".join(filter(None, [drain_push_message(), f"账号 Stoken 出错！\n{e}"]))
         log.error("账号 Stoken 有问题！")
+        failures.append("账号 Stoken 出错！")
 
     push.push(status_code, push_message)
+
+    # 签到失败（含触发验证码）时发送邮件通知
+    failures.extend(line for line in drain_failure_message().splitlines() if line.strip())
+    if status_code != StatusCode.SUCCESS.value and not failures:
+        if status_code == StatusCode.CAPTCHA_TRIGGERED.value:
+            failures.append("触发验证码，签到未完成")
+        else:
+            failures.append(str(push_message) if push_message else "签到未完成")
+    if failures:
+        mail_notify.send_failure_notice([("默认账号", failures)])
 
 
 if __name__ == "__main__":

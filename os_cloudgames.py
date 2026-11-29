@@ -1,5 +1,3 @@
-import logging
-
 import tools
 import config
 import setting
@@ -31,18 +29,19 @@ class CloudGenshin:
                 if int(data["data"]["free_time"]["send_freetime"]) > 0:
                     log.push(f'签到成功，已获得 {data["data"]["free_time"]["send_freetime"]} 分钟免费时长')
                 else:
-                    log.push('签到失败，未获得免费时长，可能是已经签到过了或者超出免费时长上限')
+                    log.push_failure('签到失败，未获得免费时长，可能是已经签到过了或者超出免费时长上限',
+                                     context="云原神")
                 log.push(f'你当前拥有免费时长 {tools.time_conversion(int(data["data"]["free_time"]["free_time"]))}，'
                          f'畅玩卡状态为 {data["data"]["play_card"]["short_msg"]}，'
                          f'拥有米云币 {data["data"]["coin"]["coin_num"]} 枚')
             elif data['retcode'] == -100:
-                log.push("云原神 token 失效", level=logging.WARNING)
+                log.push_failure("云原神 token 失效", context="云原神")
                 config.clear_cookie_cloudgame_genshin_os()
             else:
-                log.push(f'脚本签到失败，json 文本：{req.text}', level=logging.WARNING)
+                log.push_failure(f'脚本签到失败，json 文本：{req.text}', context="云原神")
         except Exception as e:
             log.error(f'云原神 签到异常：{str(e)}')
-            log.push('脚本签到发生异常，请查看日志', level=logging.WARNING)
+            log.push_failure('脚本签到发生异常，请查看日志', context="云原神")
 
 
 def run_task() -> None:

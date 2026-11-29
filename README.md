@@ -40,6 +40,20 @@
 
       本修改版默认使用多用户模式，如只有一个用户填写一个即可
 
+  5. （可选）配置签到失败邮件通知：任一账号签到失败时，会向指定邮箱发送一封汇总邮件。在仓库的 `Settings` → `Secrets and variables` → `Actions` 中添加以下 secrets：
+
+      | Secret | 必填 | 说明 |
+      | --- | --- | --- |
+      | `MAIL_HOST` | 是 | SMTP 服务器地址，如 `smtp.qq.com` |
+      | `MAIL_PORT` | 否 | SMTP 端口，默认 `465` |
+      | `MAIL_USER` | 是 | SMTP 登录用户名，通常是发件邮箱地址 |
+      | `MAIL_PASS` | 是 | SMTP 密码或授权码 |
+      | `MAIL_TO` | 是 | 收件邮箱，多个地址用英文逗号分隔 |
+      | `MAIL_FROM` | 否 | 发件人地址，默认与 `MAIL_USER` 相同 |
+      | `MAIL_SSL` | 否 | 是否使用 SSL，默认 `true`；填 `false` 时使用 STARTTLS（常见于 `587` 端口） |
+
+      Cookie/Stoken 异常、游戏或云游戏签到失败、触发验证码都会计入失败，邮件按账号汇总，每次执行最多发送一封。未配置 `MAIL_HOST` 或 `MAIL_TO` 时该功能自动关闭；邮件发送失败只会记录日志，不影响签到。
+
 - **其它方式参见[原仓库](https://github.com/Womsxd/MihoyoBBSTools)**
 
 ## 获取米游社 Cookie

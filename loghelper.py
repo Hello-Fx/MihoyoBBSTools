@@ -23,19 +23,36 @@ class PushMessageCollector:
 
 
 push_message = PushMessageCollector()
+# 记录本次执行中被标记为失败的条目，用于签到失败邮件通知
+failure_message = PushMessageCollector()
 
 
 class MihoyoBBSLogger(logging.getLoggerClass()):
     """在标准 Logger 上增加 push 方法，输出日志的同时收集为推送消息"""
 
-    def push(self, msg: str, *args, level: int = logging.INFO, **kwargs) -> None:
-        self.log(level, msg, *args, **kwargs)
+    @staticmethod
+    def _format(msg: str, args: tuple) -> str:
         if args:
             try:
                 msg = msg % args
             except (TypeError, ValueError):
                 msg = " ".join([str(msg), *map(str, args)])
-        push_message.add(msg)
+        return msg
+
+    def push(self, msg: str, *args, level: int = logging.INFO, **kwargs) -> None:
+        self.log(level, msg, *args, **kwargs)
+        push_message.add(self._format(msg, args))
+
+    def push_failure(self, msg: str, *args, level: int = logging.WARNING, context: str = "",
+                     **kwargs) -> None:
+        """记录签到失败：既加入推送消息，也加入失败通知收集器
+
+        :param context: 仅用于失败通知的上下文（如游戏名），不影响推送消息的内容
+        """
+        self.log(level, msg, *args, **kwargs)
+        formatted = self._format(msg, args)
+        push_message.add(formatted)
+        failure_message.add(f"{context}：{formatted}" if context else formatted)
 
 
 logging.setLoggerClass(MihoyoBBSLogger)
@@ -66,6 +83,16 @@ def collect_push_message(message: str) -> None:
 def drain_push_message() -> str:
     """取出并清空已收集的推送消息"""
     return push_message.drain()
+
+
+def clear_failure_message() -> None:
+    """开始新一轮任务前清空已收集的失败消息"""
+    failure_message.clear()
+
+
+def drain_failure_message() -> str:
+    """取出并清空已收集的失败消息"""
+    return failure_message.drain()
 
 
 # 获取httpx的日志记录器，并将其级别设置为CRITICAL，让日志不再输出httpx的相关日志
